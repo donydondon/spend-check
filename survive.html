@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" id="themeColorMeta" content="#0b0f17" />
+  <title>나는 얼마를 쓰고 사는가</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: rgba(17, 24, 39, 0.09);
+      --income: #059669;
+      --expense: #e11d48;
+      --saving: #0284c7;
+      --allowance: #d97706;
+      --loan: #7c3aed;
+      --accent: #2563eb;
+      --aura: rgba(37, 99, 235, 0.12);
+      --shield: rgba(14, 165, 233, 0.35);
+    }
+    [data-theme="dark"] {
+      --bg: #0b0f17;
+      --card: #141b29;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: rgba(255, 255, 255, 0.1);
+      --income: #34d399;
+      --expense: #fb7185;
+      --saving: #38bdf8;
+      --allowance: #fbbf24;
+      --loan: #a78bfa;
+      --accent: #60a5fa;
+      --aura: rgba(52, 211, 153, 0.14);
+      --shield: rgba(56, 189, 248, 0.42);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.35s ease, color 0.35s ease;
+      padding: env(safe-area-inset-top) 16px calc(86px + env(safe-area-inset-bottom));
+    }
+    .app { max-width: 440px; margin: 0 auto; }
+    header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 0 10px;
+    }
+    header h1 { font-size: 17px; margin: 0; font-weight: 700; }
+    .theme-pill {
+      font-size: 12px; color: var(--muted); background: var(--card);
+      border: 1px solid var(--border); padding: 6px 10px; border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .top-pair {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 14px; cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .top-pair .card { margin-bottom: 0; }
+    .card:active { transform: scale(0.99); }
+    .card.static { cursor: default; margin-bottom: 12px; }
+    .label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .big-num {
+      font-size: 21px; font-weight: 800; margin: 4px 0 2px;
+      font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+    }
+    .income-num { color: var(--income); }
+    .expense-num { color: var(--expense); }
+    .sub-num { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; line-height: 1.35; }
+
+    .summary-bar {
+      display: flex; flex-direction: column; gap: 6px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 11px 14px; margin-bottom: 10px;
+      cursor: pointer;
+    }
+    .summary-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .saving-title { font-size: 12px; font-weight: 700; color: var(--saving); font-variant-numeric: tabular-nums; }
+    .allowance-title { font-size: 12px; font-weight: 700; color: var(--allowance); font-variant-numeric: tabular-nums; }
+    .loan-title { font-size: 12px; font-weight: 700; color: var(--loan); font-variant-numeric: tabular-nums; }
+    .annual-title { font-size: 12px; font-weight: 700; color: var(--expense); font-variant-numeric: tabular-nums; }
+    .pill-badge {
+      font-size: 11px; font-weight: 700; color: var(--text);
+      background: var(--bg); border: 1px solid var(--border);
+      padding: 4px 9px; border-radius: 999px; font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .progress-track {
+      width: 100%; height: 6px; border-radius: 999px; background: var(--bg); overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%; border-radius: 999px; background: var(--allowance); transition: width 0.25s ease;
+    }
+    .progress-fill.over { background: var(--expense); }
+
+    .stage {
+      position: relative;
+      background: radial-gradient(circle at 50% 48%, var(--aura), transparent 72%), var(--card);
+      border: 1px solid var(--border); border-radius: 24px;
+      padding: 16px 14px 18px; margin-bottom: 12px; text-align: center;
+    }
+    .stage-edit-btn {
+      position: absolute; top: 12px; right: 12px;
+      font-size: 11px; font-weight: 700; color: var(--muted);
+      background: var(--bg); border: 1px solid var(--border);
+      padding: 5px 10px; border-radius: 999px; cursor: pointer;
+    }
+    .stage-edit-btn:active { color: var(--accent); border-color: var(--accent); }
+    .bubble {
+      display: inline-block; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 14px; padding: 7px 12px; font-size: 13px; font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .char-wrap {
+      width: 220px; height: 250px; margin: 0 auto; cursor: pointer;
+      animation: breathe 3.6s ease-in-out infinite;
+    }
+    .char-wrap.mood-danger { animation: sigh 1.4s ease-in-out infinite; }
+    .char-svg {
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-origin: 50% 75%;
+    }
+    .char-svg.poked { transform: scale(1.06); }
+    @keyframes breathe {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+    @keyframes sigh {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(3px) rotate(-1deg); }
+    }
+    .net-badge {
+      font-size: 13px; font-weight: 700; color: #000000;
+      margin-top: 6px; font-variant-numeric: tabular-nums; line-height: 1.5;
+    }
+    [data-theme="dark"] .net-badge { color: #ffffff; }
+
+    .tab-bar {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      background: var(--card); border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around;
+      padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+    }
+    .tab-btn {
+      border: none; background: none; color: var(--muted);
+      font-size: 12px; font-weight: 600; padding: 6px 14px; cursor: pointer;
+    }
+    .tab-btn.active { color: var(--accent); }
+
+    .view { display: none; }
+    .view.active { display: block; }
+
+    .row-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    input, select, button.primary {
+      width: 100%; padding: 11px 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text);
+      font-size: 14px;
+    }
+    select:disabled { opacity: 0.55; }
+    .unit-wrap { position: relative; display: flex; align-items: center; }
+    .unit-wrap input { padding-right: 46px; }
+    .unit-suffix {
+      position: absolute; right: 12px; font-size: 13px; font-weight: 600;
+      color: var(--muted); pointer-events: none;
+    }
+
+    .term-presets {
+      display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 6px;
+    }
+    .term-btn {
+      border: 1px solid var(--border); background: var(--bg); color: var(--muted);
+      font-size: 11px; font-weight: 700; padding: 5px 8px; border-radius: 999px;
+      cursor: pointer;
+    }
+    .term-btn:active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .preview-hint { font-size: 12px; color: var(--muted); margin: -2px 0 8px; font-variant-numeric: tabular-nums; }
+    .helper-tip {
+      font-size: 11px; color: var(--muted); background: var(--bg);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 7px 10px; margin-bottom: 8px; line-height: 1.4; display: none;
+    }
+    button.primary {
+      background: var(--accent); color: #fff; border: none; font-weight: 700; cursor: pointer;
+    }
+    .filter-chips { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+    .chip {
+      font-size: 12px; font-weight: 600; padding: 6px 11px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--card); color: var(--muted); cursor: pointer;
+    }
+    .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+    .item {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+      padding: 12px 0; border-bottom: 1px solid var(--border);
+    }
+    .item:last-child { border-bottom: none; }
+    .item-meta { font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .item-actions { display: flex; gap: 8px; flex-shrink: 0; }
+    .edit-btn, .del-btn {
+      background: none; border: none; font-size: 13px; font-weight: 600; cursor: pointer; padding: 4px;
+    }
+    .edit-btn { color: var(--accent); }
+    .del-btn { color: var(--expense); }
+    .btn-row { display: flex; gap: 8px; margin-top: 8px; }
+    .btn-sec {
+      flex: 1; padding: 10px; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--bg); color: var(--text); font-size: 13px; cursor: pointer;
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 40;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 400px; max-height: 90vh; overflow-y: auto;
+      background: var(--card); border: 1px solid var(--border); border-radius: 22px; padding: 18px;
+    }
+    .modal h2 { margin: 0 0 12px; font-size: 16px; }
+    .field-label { font-size: 11px; color: var(--muted); margin: 0 0 4px 2px; display: block; }
+
+    .char-preview-box {
+      background: radial-gradient(circle at 50% 50%, var(--aura), transparent 72%), var(--bg);
+      border: 1px solid var(--border); border-radius: 18px;
+      padding: 8px; margin-bottom: 12px; text-align: center;
+    }
+    .cust-group { margin-bottom: 11px; }
+    .cust-title { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+    .cust-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+    .cust-btn {
+      font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--bg); color: var(--text); cursor: pointer;
+    }
+    .cust-btn.active {
+      background: var(--accent); color: #fff; border-color: var(--accent);
+    }
+    .swatch-btn {
+      width: 28px; height: 28px; border-radius: 999px; padding: 0;
+      border: 2px solid var(--border); cursor: pointer;
+    }
+    .swatch-btn.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--accent);
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>나는 얼마를 쓰고 사는가</h1>
+    <button class="theme-pill" id="themeQuickBtn" onclick="cycleThemeMode()">자동(일출·일몰)</button>
+  </header>
+
+  <section id="view-home" class="view active">
+    <div class="top-pair">
+      <div class="card" onclick="openListTab('income')">
+        <div class="label">일평균 수입</div>
+        <div class="big-num income-num" id="dailyIncomeText">+0원</div>
+        <div class="sub-num" id="incomeSubText">월 0원 · 연 0원</div>
+      </div>
+      <div class="card" onclick="openListTab('expense')">
+        <div class="label">일평균 소비</div>
+        <div class="big-num expense-num" id="dailyExpenseText">-0원</div>
+        <div class="sub-num" id="expenseSubText">정기 0원 · 보험 0원</div>
+      </div>
+    </div>
+
+    <div class="summary-bar" onclick="openListTab('saving')">
+      <div class="summary-row">
+        <div>
+          <div class="saving-title" id="dailySavingText">저축·투자 일평균 0원</div>
+          <div class="sub-num" id="savingSubText">연 예상 적립 0원 · 미배분 0원/일</div>
+        </div>
+        <div class="pill-badge" id="savingRateBadge">저축률 0%</div>
+      </div>
+    </div>
+
+    <div class="summary-bar" onclick="openListTab('allowance')">
+      <div class="summary-row">
+        <div class="allowance-title" id="allowanceText">생존비 잔액 0원 / 배정 0원</div>
+        <div class="pill-badge" id="allowancePctBadge">0% 사용</div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="allowanceProgress" style="width: 0%;"></div>
+      </div>
+    </div>
+
+    <div class="summary-bar" id="loanSummaryBar" style="display:none;" onclick="openListTab('loan')">
+      <div class="summary-row">
+        <div>
+          <div class="loan-title" id="dailyLoanText">대출 상환 일평균 0원</div>
+          <div class="sub-num" id="loanSubText">월 상환 0원 (원금 0 · 이자 0)</div>
+        </div>
+        <div class="pill-badge" id="loanCountBadge">0건</div>
+      </div>
+    </div>
+
+    <div class="summary-bar" id="upcomingAnnualBar" style="display:none;" onclick="openListTab('expense')">
+      <div class="summary-row">
+        <div>
+          <div class="annual-title" id="upcomingAnnualText">다가오는 연납 목돈 없음</div>
+          <div class="sub-num" id="upcomingAnnualSub">결제월을 지정한 연 단위 항목 예고</div>
+        </div>
+        <div class="pill-badge" id="upcomingAnnualBadge">-</div>
+      </div>
+    </div>
+
+    <div class="stage">
+      <button type="button" class="stage-edit-btn" onclick="openCharacterModal()">꾸미기</button>
+      <div class="bubble" id="moodBubble">차분히 쌓이는 중</div>
+      <div class="char-wrap" id="charWrap" onclick="pokeCharacter()">
+        <svg id="charSvg" class="char-svg" viewBox="0 0 220 250" width="220" height="250"></svg>
+      </div>
+      <div class="net-badge" id="netBadge">일평균 가용 잉여 0원</div>
+    </div>
+  </section>
+
+  <section id="view-items" class="view">
+    <div class="card static">
+      <div class="label" style="margin-bottom:8px;">항목 추가</div>
+      <div class="row-form">
+        <select id="typeInput" onchange="syncFormFields('add')">
+          <option value="income">정기수입</option>
+          <option value="expense">정기소비</option>
+          <option value="insurance">보험</option>
+          <option value="saving">저축·투자</option>
+          <option value="allowance">생존비</option>
+          <option value="loan">대출</option>
+        </select>
+        <select id="periodInput" onchange="syncFormFields('add')">
+          <option value="month">월 단위</option>
+          <option value="year">연 단위</option>
+          <option value="week">주 단위</option>
+          <option value="day">일 단위</option>
+        </select>
+      </div>
+
+      <div class="row-form" id="addAllowanceSubRow" style="display:none;">
+        <select id="allowanceSubInput">
+          <option value="budget">배정 (예산)</option>
+          <option value="spend">소비 (예산 내 차감)</option>
+        </select>
+        <span class="item-meta" style="align-self:center;">생존비 성격</span>
+      </div>
+
+      <div class="row-form" id="addLoanMethodRow" style="display:none;">
+        <select id="repayMethodInput">
+          <option value="equal_pi">원리금균등</option>
+          <option value="equal_p">원금균등</option>
+          <option value="bullet">만기일시</option>
+        </select>
+        <div class="unit-wrap">
+          <input id="rateInput" type="number" step="any" inputmode="decimal" placeholder="연 이율" />
+          <span class="unit-suffix">%</span>
+        </div>
+      </div>
+
+      <div class="row-form" id="addLoanGraceRow" style="display:none;">
+        <div class="unit-wrap">
+          <input id="loanMonthsInput" type="number" inputmode="numeric" placeholder="대출기간" oninput="syncMaturityFromLoanMonths('add')" />
+          <span class="unit-suffix">개월</span>
+        </div>
+        <div class="unit-wrap">
+          <input id="graceMonthsInput" type="number" inputmode="numeric" placeholder="거치기간" />
+          <span class="unit-suffix">개월</span>
+        </div>
+      </div>
+
+      <div class="row-form" id="addSavingModeRow" style="display:none;">
+        <select id="savingModeInput" onchange="syncFormFields('add')">
+          <option value="recurring">적립식 (적금·매달)</option>
+          <option value="lump">거치식 (예금·목돈)</option>
+        </select>
+        <select id="taxTypeInput">
+          <option value="normal">일반과세 (15.4%)</option>
+          <option value="exempt">비과세·우대</option>
+          <option value="deferred">과세이연 (연금 등)</option>
+        </select>
+      </div>
+
+      <div class="row-form" id="addPayMonthRow" style="display:none;">
+        <select id="payMonthInput">
+          <option value="">결제월 선택 안 함</option>
+          <option value="1">1월</option><option value="2">2월</option><option value="3">3월</option>
+          <option value="4">4월</option><option value="5">5월</option><option value="6">6월</option>
+          <option value="7">7월</option><option value="8">8월</option><option value="9">9월</option>
+          <option value="10">10월</option><option value="11">11월</option><option value="12">12월</option>
+        </select>
+        <span class="item-meta" style="align-self:center;">연납 목돈 예고</span>
+      </div>
+
+      <div class="helper-tip" id="addTip"></div>
+
+      <div class="row-form">
+        <input id="nameInput" placeholder="항목명" />
+        <div class="unit-wrap">
+          <input id="amountManInput" type="number" step="any" inputmode="decimal" placeholder="금액" oninput="updatePreview('add')" />
+          <span class="unit-suffix">만원</span>
+        </div>
+      </div>
+      <div class="preview-hint" id="addPreview">원 환산: 0원</div>
+
+      <div id="addTermBox" style="display:none;">
+        <div class="term-presets" id="addTermPresets">
+          <button type="button" class="term-btn" onclick="applyTermPreset('add', 6, 'm')">6개월</button>
+          <button type="button" class="term-btn" onclick="applyTermPreset('add', 1, 'y')">1년</button>
+          <button type="button" class="term-btn" onclick="applyTermPreset('add', 2, 'y')">2년</button>
+          <button type="button" class="term-btn" onclick="applyTermPreset('add', 3, 'y')">3년</button>
+          <button type="button" class="term-btn" onclick="applyTermPreset('add', 5, 'y')">5년</button>
+          <button type="button" class="term-btn" onclick="applyTermPreset('add', 10, 'y')">10년</button>
+          <button type="button" class="term-btn loan-only-preset" onclick="applyTermPreset('add', 20, 'y')">20년</button>
+          <button type="button" class="term-btn loan-only-preset" onclick="applyTermPreset('add', 30, 'y')">30년</button>
+        </div>
+        <div class="row-form">
+          <div>
+            <label class="field-label">시작일 (선택)</label>
+            <input id="startDateInput" type="date" onchange="syncTermFromDates('add')" />
+          </div>
+          <div>
+            <label class="field-label">만기일 (선택)</label>
+            <input id="maturityInput" type="date" onchange="syncTermFromDates('add')" />
+          </div>
+        </div>
+      </div>
+
+      <div class="row-form" id="addRateOnlyRow" style="display:none;">
+        <div class="unit-wrap">
+          <input id="savingRateInput" type="number" step="any" inputmode="decimal" placeholder="연 이율" />
+          <span class="unit-suffix">%</span>
+        </div>
+        <span class="item-meta" style="align-self:center;">예상 이자 계산</span>
+      </div>
+
+      <div class="row-form">
+        <select id="kindInput">
+          <option value="fixed">고정</option>
+          <option value="variable">변동</option>
+        </select>
+        <button class="primary" onclick="addItem()">추가하기</button>
+      </div>
+    </div>
+
+    <div class="filter-chips">
+      <button class="chip active" data-filter="all" onclick="setFilter(null)">전체</button>
+      <button class="chip" data-filter="income" onclick="setFilter('income')">정기수입</button>
+      <button class="chip" data-filter="expense" onclick="setFilter('expense')">정기소비</button>
+      <button class="chip" data-filter="insurance" onclick="setFilter('insurance')">보험</button>
+      <button class="chip" data-filter="saving" onclick="setFilter('saving')">저축·투자</button>
+      <button class="chip" data-filter="allowance" onclick="setFilter('allowance')">생존비</button>
+      <button class="chip" data-filter="loan" onclick="setFilter('loan')">대출</button>
+    </div>
+
+    <div class="card static" id="itemList"></div>
+  </section>
+
+  <section id="view-settings" class="view">
+    <div class="card static">
+      <div class="label" style="margin-bottom:8px;">직업 & 캐릭터 꾸미기</div>
+      <select id="jobSelect" onchange="updateJob(this.value)">
+        <option value="office">일반 사무직</option>
+        <option value="medical">의료·간호직</option>
+        <option value="tech">IT·개발자</option>
+        <option value="sales">영업·마케팅</option>
+        <option value="pro">전문직</option>
+        <option value="field">현장·기술직</option>
+        <option value="self">자영업·프리랜서</option>
+      </select>
+      <button class="btn-sec" style="width:100%; margin-top:8px;" onclick="openCharacterModal()">캐릭터 변경 · 옷장 꾸미기</button>
+    </div>
+
+    <div class="card static">
+      <div class="label" style="margin-bottom:8px;">테마 모드 (일출·일몰 자동 / 수동)</div>
+      <select id="themeModeSelect" onchange="setThemeMode(this.value)">
+        <option value="auto">자동 (일출·일몰 기준)</option>
+        <option value="light">라이트 모드 (임의 고정)</option>
+        <option value="dark">다크 모드 (임의 고정)</option>
+      </select>
+      <div class="row-form" style="margin-top:8px;">
+        <input id="sunriseInput" type="time" value="07:00" onchange="saveSunTimes()" />
+        <input id="sunsetInput" type="time" value="18:00" onchange="saveSunTimes()" />
+      </div>
+      <div class="sub-num" id="themeStatusText"></div>
+    </div>
+
+    <div class="card static">
+      <div class="label" style="margin-bottom:8px;">생존비 잔액 보너스 적립</div>
+      <div class="sub-num" id="bonusSavingInfo">남은 생존비는 자동 합산되지 않습니다. 원할 때만 적립으로 기록하세요.</div>
+      <button class="btn-sec" style="width:100%; margin-top:8px;" onclick="recordBonusSaving()">남은 생존비 → 보너스 저축 기록</button>
+    </div>
+
+    <div class="card static">
+      <div class="label" style="margin-bottom:8px;">데이터 백업 & 추후 옷장 기준선</div>
+      <div class="btn-row">
+        <button class="btn-sec" onclick="exportJson()">JSON 내보내기</button>
+        <button class="btn-sec" onclick="resetBaseline()">현재값 기준선 저장</button>
+      </div>
+      <div class="sub-num" id="baselineText" style="margin-top:8px;"></div>
+    </div>
+  </section>
+</div>
+
+<!-- 캐릭터 꾸미기 모달 -->
+<div class="modal-backdrop" id="characterModal" onclick="closeCharModalOnBackdrop(event)">
+  <div class="modal">
+    <h2>캐릭터 변경 · 꾸미기</h2>
+    <div class="char-preview-box">
+      <svg id="previewCharSvg" viewBox="0 0 220 250" width="165" height="188"></svg>
+    </div>
+    <div id="characterControls"></div>
+    <button class="primary" style="margin-top:6px;" onclick="closeCharacterModal()">완료</button>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="editModal" onclick="closeEditOnBackdrop(event)">
+  <div class="modal">
+    <h2>항목 수정</h2>
+    <div class="row-form">
+      <select id="editType" onchange="syncFormFields('edit')">
+        <option value="income">정기수입</option>
+        <option value="expense">정기소비</option>
+        <option value="insurance">보험</option>
+        <option value="saving">저축·투자</option>
+        <option value="allowance">생존비</option>
+        <option value="loan">대출</option>
+      </select>
+      <select id="editPeriod" onchange="syncFormFields('edit')">
+        <option value="month">월 단위</option>
+        <option value="year">연 단위</option>
+        <option value="week">주 단위</option>
+        <option value="day">일 단위</option>
+      </select>
+    </div>
+
+    <div class="row-form" id="editAllowanceSubRow" style="display:none;">
+      <select id="editAllowanceSub">
+        <option value="budget">배정 (예산)</option>
+        <option value="spend">소비 (예산 내 차감)</option>
+      </select>
+      <span class="item-meta" style="align-self:center;">생존비 성격</span>
+    </div>
+
+    <div class="row-form" id="editLoanMethodRow" style="display:none;">
+      <select id="editRepayMethod">
+        <option value="equal_pi">원리금균등</option>
+        <option value="equal_p">원금균등</option>
+        <option value="bullet">만기일시</option>
+      </select>
+      <div class="unit-wrap">
+        <input id="editRate" type="number" step="any" inputmode="decimal" placeholder="연 이율" />
+        <span class="unit-suffix">%</span>
+      </div>
+    </div>
+
+    <div class="row-form" id="editLoanGraceRow" style="display:none;">
+      <div class="unit-wrap">
+        <input id="editLoanMonths" type="number" inputmode="numeric" placeholder="대출기간" oninput="syncMaturityFromLoanMonths('edit')" />
+        <span class="unit-suffix">개월</span>
+      </div>
+      <div class="unit-wrap">
+        <input id="editGraceMonths" type="number" inputmode="numeric" placeholder="거치기간" />
+        <span class="unit-suffix">개월</span>
+      </div>
+    </div>
+
+    <div class="row-form" id="editSavingModeRow" style="display:none;">
+      <select id="editSavingMode" onchange="syncFormFields('edit')">
+        <option value="recurring">적립식 (적금·매달)</option>
+        <option value="lump">거치식 (예금·목돈)</option>
+      </select>
+      <select id="editTaxType">
+        <option value="normal">일반과세 (15.4%)</option>
+        <option value="exempt">비과세·우대</option>
+        <option value="deferred">과세이연 (연금 등)</option>
+      </select>
+    </div>
+
+    <div class="row-form" id="editPayMonthRow" style="display:none;">
+      <select id="editPayMonth">
+        <option value="">결제월 선택 안 함</option>
+        <option value="1">1월</option><option value="2">2월</option><option value="3">3월</option>
+        <option value="4">4월</option><option value="5">5월</option><option value="6">6월</option>
+        <option value="7">7월</option><option value="8">8월</option><option value="9">9월</option>
+        <option value="10">10월</option><option value="11">11월</option><option value="12">12월</option>
+      </select>
+      <span class="item-meta" style="align-self:center;">연납 목돈 예고</span>
+    </div>
+
+    <div class="helper-tip" id="editTip"></div>
+
+    <div class="row-form">
+      <input id="editName" placeholder="항목명" />
+      <div class="unit-wrap">
+        <input id="editAmountMan" type="number" step="any" inputmode="decimal" placeholder="금액" oninput="updatePreview('edit')" />
+        <span class="unit-suffix">만원</span>
+      </div>
+    </div>
+    <div class="preview-hint" id="editPreview">원 환산: 0원</div>
+
+    <div id="editTermBox" style="display:none;">
+      <div class="term-presets" id="editTermPresets">
+        <button type="button" class="term-btn" onclick="applyTermPreset('edit', 6, 'm')">6개월</button>
+        <button type="button" class="term-btn" onclick="applyTermPreset('edit', 1, 'y')">1년</button>
+        <button type="button" class="term-btn" onclick="applyTermPreset('edit', 2, 'y')">2년</button>
+        <button type="button" class="term-btn" onclick="applyTermPreset('edit', 3, 'y')">3년</button>
+        <button type="button" class="term-btn" onclick="applyTermPreset('edit', 5, 'y')">5년</button>
+        <button type="button" class="term-btn" onclick="applyTermPreset('edit', 10, 'y')">10년</button>
+        <button type="button" class="term-btn loan-only-preset" onclick="applyTermPreset('edit', 20, 'y')">20년</button>
+        <button type="button" class="term-btn loan-only-preset" onclick="applyTermPreset('edit', 30, 'y')">30년</button>
+      </div>
+      <div class="row-form">
+        <div>
+          <label class="field-label">시작일 (선택)</label>
+          <input id="editStartDate" type="date" onchange="syncTermFromDates('edit')" />
+        </div>
+        <div>
+          <label class="field-label">만기일 (선택)</label>
+          <input id="editMaturity" type="date" onchange="syncTermFromDates('edit')" />
+        </div>
+      </div>
+    </div>
+
+    <div class="row-form" id="editRateOnlyRow" style="display:none;">
+      <div class="unit-wrap">
+        <input id="editSavingRate" type="number" step="any" inputmode="decimal" placeholder="연 이율" />
+        <span class="unit-suffix">%</span>
+      </div>
+      <span class="item-meta" style="align-self:center;">예상 이자 계산</span>
+    </div>
+
+    <div class="row-form">
+      <select id="editKind">
+        <option value="fixed">고정</option>
+        <option value="variable">변동</option>
+      </select>
+      <button class="primary" onclick="saveEditItem()">저장</button>
+    </div>
+    <button class="btn-sec" style="width:100%;" onclick="closeEditModal()">취소</button>
+  </div>
+</div>
+
+<nav class="tab-bar">
+  <button class="tab-btn active" data-tab="home" onclick="switchTab('home')">오늘</button>
+  <button class="tab-btn" data-tab="items" onclick="switchTab('items')">항목</button>
+  <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')">설정</button>
+</nav>
+
+<script>
+  const STORAGE_KEY = "how_much_i_live_v8";
+  const PERIOD_LABEL = { year: "연", month: "월", week: "주", day: "일" };
+  const TYPE_LABEL = {
+    income: "정기수입",
+    expense: "정기소비",
+    insurance: "보험",
+    saving: "저축·투자",
+    allowance: "생존비",
+    loan: "대출"
+  };
+  const REPAY_LABEL = {
+    equal_pi: "원리금균등",
+    equal_p: "원금균등",
+    bullet: "만기일시"
+  };
+  const TAX_LABEL = {
+    normal: "일반과세",
+    exempt: "비과세·우대",
+    deferred: "과세이연"
+  };
+
+  const CHAR_CATALOG = {
+    jobs: [
+      { id: "office", label: "사무직" },
+      { id: "medical", label: "의료·간호" },
+      { id: "tech", label: "IT·개발" },
+      { id: "sales", label: "영업·마케팅" },
+      { id: "pro", label: "전문직" },
+      { id: "field", label: "현장·기술" },
+      { id: "self", label: "자영업·프리" }
+    ],
+    skins: [
+      { id: "fair", light: "#fde4d4", dark: "#f3cdb6" },
+      { id: "warm", light: "#fbd7bd", dark: "#efbfa0" },
+      { id: "tan",  light: "#eab892", dark: "#d49f77" },
+      { id: "deep", light: "#c58b62", dark: "#aa7149" }
+    ],
+    hairStyles: [
+      { id: "boy", label: "댄디 숏컷" },
+      { id: "parted", label: "가르마 펌" },
+      { id: "clean", label: "단정 컷" }
+    ],
+    hairColors: [
+      { id: "#5b4133", label: "내추럴 브라운" },
+      { id: "#2b2523", label: "블랙" },
+      { id: "#64748b", label: "애쉬" },
+      { id: "#b8862d", label: "허니 골드" }
+    ],
+    outfits: [
+      { id: null, label: "기본 캐주얼" },
+      { id: "job", label: "직업복" },
+      { id: "hoodie", label: "후드티" },
+      { id: "suit", label: "정장 자켓" },
+      { id: "cardigan", label: "가디건" }
+    ],
+    hats: [
+      { id: null, label: "없음" },
+      { id: "cap", label: "볼캡" },
+      { id: "beanie", label: "비니" },
+      { id: "beret", label: "베레모" },
+      { id: "crown", label: "왕관" }
+    ],
+    accessories: [
+      { id: null, label: "없음" },
+      { id: "glasses", label: "안경" },
+      { id: "sunglasses", label: "선글라스" },
+      { id: "coffee", label: "커피컵" },
+      { id: "bag", label: "크로스백" }
+    ],
+    pets: [
+      { id: null, label: "없음" },
+      { id: "cat", label: "고양이" },
+      { id: "dog", label: "강아지" },
+      { id: "plant", label: "화분" }
+    ]
+  };
+
+  const defaultState = {
+    job: "office",
+    themeMode: "auto",
+    sunrise: "07:00",
+    sunset: "18:00",
+    baseline: { dailyIncome: 120000, dailyExpense: 75000, dailySaving: 30000 },
+    character: { skin: "warm", hairStyle: "boy", hairColor: "#5b4133" },
+    wardrobe: { equipped: { hat: null, outfit: null, accessory: null, pet: null }, unlocked: [] },
+    items: [
+      { id: 1, type: "income", category: "general", name: "급여", amount: 3600000, period: "month", kind: "fixed" },
+      { id: 2, type: "expense", category: "general", name: "주거·관리비", amount: 850000, period: "month", kind: "fixed" },
+      { id: 3, type: "expense", category: "insurance", name: "자동차·실손보험", amount: 1400000, period: "year", kind: "fixed", payMonth: 1, startDate: "2026-01-01", maturityDate: "2027-01-01" },
+      { id: 4, type: "saving", category: "general", savingMode: "recurring", taxType: "normal", name: "정기적금", amount: 500000, period: "month", kind: "fixed", rate: 4.0, startDate: "2026-01-01", maturityDate: "2027-12-31" },
+      { id: 5, type: "allowance", category: "allowance", subType: "budget", name: "월 생존비 예산", amount: 350000, period: "month", kind: "fixed" },
+      { id: 6, type: "allowance", category: "allowance", subType: "spend", name: "커피·간식", amount: 40000, period: "week", kind: "variable" }
+    ]
+  };
+
+  let state = loadState();
+  let filterKey = null;
+  let editingId = null;
+  let currentMood = { key: "normal", text: "소비는 무난해요" };
+  let currentHasInsurance = false;
+  let pokeTimer = null;
+
+  function escHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return structuredClone(defaultState);
+      const parsed = JSON.parse(raw);
+      const charMerged = { ...defaultState.character, ...(parsed.character || {}) };
+      delete charMerged.preset;
+      const validHairs = CHAR_CATALOG.hairStyles.map(h => h.id);
+      if (!validHairs.includes(charMerged.hairStyle)) {
+        charMerged.hairStyle = "boy";
+      }
+      return {
+        ...defaultState,
+        ...parsed,
+        baseline: { ...defaultState.baseline, ...(parsed.baseline || {}) },
+        character: charMerged,
+        wardrobe: {
+          ...defaultState.wardrobe,
+          ...(parsed.wardrobe || {}),
+          equipped: {
+            ...defaultState.wardrobe.equipped,
+            ...((parsed.wardrobe && parsed.wardrobe.equipped) || {})
+          }
+        }
+      };
+    } catch { return structuredClone(defaultState); }
+  }
+  function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+  function manToWon(manVal) {
+    const n = Number(manVal);
+    return Number.isFinite(n) && n > 0 ? Math.round(n * 10000) : 0;
+  }
+  function toDaily(amount, period) {
+    const n = Number(amount) || 0;
+    if (period === "year") return n / 365;
+    if (period === "month") return (n * 12) / 365;
+    if (period === "week") return n / 7;
+    return n;
+  }
+  const fmt = (n) => Math.round(n).toLocaleString("ko-KR") + "원";
+
+  function todayIso() {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  }
+
+  function addTermToIso(startIso, count, unit) {
+    const base = startIso ? new Date(startIso + "T00:00:00") : new Date();
+    if (Number.isNaN(base.getTime())) return "";
+    const d = new Date(base.getFullYear(), base.getMonth(), base.getDate());
+    if (unit === "m") d.setMonth(d.getMonth() + count);
+    if (unit === "y") d.setFullYear(d.getFullYear() + count);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function applyTermPreset(mode, count, unit) {
+    const uiType = document.getElementById(mode === "add" ? "typeInput" : "editType").value;
+    const startEl = document.getElementById(mode === "add" ? "startDateInput" : "editStartDate");
+    const endEl = document.getElementById(mode === "add" ? "maturityInput" : "editMaturity");
+    const loanMonthsEl = document.getElementById(mode === "add" ? "loanMonthsInput" : "editLoanMonths");
+    if (!startEl.value) startEl.value = todayIso();
+    endEl.value = addTermToIso(startEl.value, count, unit);
+    if (uiType === "loan") {
+      loanMonthsEl.value = unit === "y" ? count * 12 : count;
+    }
+  }
+
+  function syncTermFromDates(mode) {
+    const uiType = document.getElementById(mode === "add" ? "typeInput" : "editType").value;
+    if (uiType !== "loan") return;
+    const startVal = document.getElementById(mode === "add" ? "startDateInput" : "editStartDate").value;
+    const endVal = document.getElementById(mode === "add" ? "maturityInput" : "editMaturity").value;
+    const loanMonthsEl = document.getElementById(mode === "add" ? "loanMonthsInput" : "editLoanMonths");
+    const info = getProgressInfo(startVal, endVal);
+    if (info.totalDays && info.totalDays > 0) {
+      loanMonthsEl.value = Math.max(1, Math.round(info.totalDays / 30.4375));
+    }
+  }
+
+  function syncMaturityFromLoanMonths(mode) {
+    const loanMonths = Number(document.getElementById(mode === "add" ? "loanMonthsInput" : "editLoanMonths").value);
+    if (!Number.isFinite(loanMonths) || loanMonths <= 0) return;
+    const startEl = document.getElementById(mode === "add" ? "startDateInput" : "editStartDate");
+    const endEl = document.getElementById(mode === "add" ? "maturityInput" : "editMaturity");
+    if (!startEl.value) startEl.value = todayIso();
+    endEl.value = addTermToIso(startEl.value, Math.round(loanMonths), "m");
+  }
+
+  function uiTypeToModel(uiType, subType) {
+    if (uiType === "insurance") return { type: "expense", category: "insurance", subType: null };
+    if (uiType === "allowance") return { type: "allowance", category: "allowance", subType: subType || "budget" };
+    return { type: uiType, category: "general", subType: null };
+  }
+  function modelToUiType(item) {
+    if (item.type === "expense" && item.category === "insurance") return "insurance";
+    return item.type;
+  }
+
+  function updatePreview(mode) {
+    const man = document.getElementById(mode === "add" ? "amountManInput" : "editAmountMan").value;
+    document.getElementById(mode === "add" ? "addPreview" : "editPreview").textContent = `원 환산: ${fmt(manToWon(man))}`;
+  }
+
+  function syncFormFields(mode) {
+    const uiType = document.getElementById(mode === "add" ? "typeInput" : "editType").value;
+    const periodEl = document.getElementById(mode === "add" ? "periodInput" : "editPeriod");
+    const allowRow = document.getElementById(mode === "add" ? "addAllowanceSubRow" : "editAllowanceSubRow");
+    const loanRow = document.getElementById(mode === "add" ? "addLoanMethodRow" : "editLoanMethodRow");
+    const loanGraceRow = document.getElementById(mode === "add" ? "addLoanGraceRow" : "editLoanGraceRow");
+    const savingModeRow = document.getElementById(mode === "add" ? "addSavingModeRow" : "editSavingModeRow");
+    const savingModeEl = document.getElementById(mode === "add" ? "savingModeInput" : "editSavingMode");
+    const payMonthRow = document.getElementById(mode === "add" ? "addPayMonthRow" : "editPayMonthRow");
+    const termBox = document.getElementById(mode === "add" ? "addTermBox" : "editTermBox");
+    const presetsEl = document.getElementById(mode === "add" ? "addTermPresets" : "editTermPresets");
+    const rateOnlyRow = document.getElementById(mode === "add" ? "addRateOnlyRow" : "editRateOnlyRow");
+    const tipEl = document.getElementById(mode === "add" ? "addTip" : "editTip");
+
+    const isLumpSaving = uiType === "saving" && savingModeEl.value === "lump";
+
+    allowRow.style.display = uiType === "allowance" ? "grid" : "none";
+    loanRow.style.display = uiType === "loan" ? "grid" : "none";
+    loanGraceRow.style.display = uiType === "loan" ? "grid" : "none";
+    savingModeRow.style.display = uiType === "saving" ? "grid" : "none";
+    termBox.style.display = (uiType === "saving" || uiType === "insurance" || uiType === "loan") ? "block" : "none";
+    presetsEl.style.display = (uiType === "saving" || uiType === "loan") ? "flex" : "none";
+    presetsEl.querySelectorAll(".loan-only-preset").forEach(btn => {
+      btn.style.display = uiType === "loan" ? "inline-block" : "none";
+    });
+    rateOnlyRow.style.display = uiType === "saving" ? "grid" : "none";
+
+    periodEl.disabled = uiType === "loan" || isLumpSaving;
+    if (uiType === "loan") periodEl.value = "month";
+
+    const showPayMonth = (uiType === "expense" || uiType === "insurance") && periodEl.value === "year";
+    payMonthRow.style.display = showPayMonth ? "grid" : "none";
+
+    if (uiType === "insurance") {
+      tipEl.style.display = "block";
+      tipEl.textContent = "실비·자동차·보장성 보험용. 돌려받는 저축성·연금보험은 ‘저축·투자’에 넣어주세요.";
+    } else if (uiType === "saving" && isLumpSaving) {
+      tipEl.style.display = "block";
+      tipEl.textContent = "거치식은 보유 목돈 예치로 기록되며, 월별 일평균 저축률·미배분 현금흐름에는 중복 합산되지 않습니다.";
+    } else if (uiType === "allowance") {
+      tipEl.style.display = "block";
+      tipEl.textContent = "‘배정’만 전체 일평균 소비에 포함되고, ‘소비’는 배정된 생존비 게이지에서만 차감됩니다.";
+    } else if (uiType === "loan") {
+      tipEl.style.display = "block";
+      tipEl.textContent = "총 대출 원금과 대출기간(또는 시작·만기일), 거치기간, 연 이율을 입력하면 경과 회차 기준 이번 달 원금/이자를 계산합니다.";
+    } else {
+      tipEl.style.display = "none";
+    }
+  }
+
+  function daysBetween(a, b) {
+    return Math.ceil((b - a) / 86400000);
+  }
+  function getProgressInfo(startStr, endStr) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const s = startStr ? new Date(startStr + "T00:00:00") : null;
+    const e = endStr ? new Date(endStr + "T00:00:00") : null;
+    const dday = e && !Number.isNaN(e.getTime()) ? daysBetween(today, e) : null;
+    let pct = null;
+    let totalDays = null;
+    let elapsedDays = 0;
+    if (s && e && !Number.isNaN(s.getTime()) && !Number.isNaN(e.getTime()) && e > s) {
+      totalDays = daysBetween(s, e);
+      elapsedDays = Math.max(0, daysBetween(s, today));
+      pct = Math.max(0, Math.min(100, Math.round((elapsedDays / totalDays) * 100)));
+    }
+    return { dday, pct, totalDays, elapsedDays };
+  }
+
+  function calcLoanSchedule(item) {
+    const principal = Number(item.amount) || 0;
+    const annualRate = (Number(item.rate) || 0) / 100;
+    const r = annualRate / 12;
+    const info = getProgressInfo(item.startDate, item.maturityDate);
+
+    const explicitMonths = Number(item.loanMonths) || 0;
+    const dateMonths = info.totalDays ? Math.max(1, Math.round(info.totalDays / 30.4375)) : 0;
+    const totalMonths = explicitMonths > 0 ? explicitMonths : dateMonths;
+
+    if (totalMonths <= 0) {
+      return {
+        hasTerm: false,
+        isMatured: false,
+        total: 0,
+        p: 0,
+        i: 0,
+        balance: principal,
+        totalMonths: 0,
+        graceMonths: 0,
+        elapsedMonths: 0
+      };
+    }
+
+    const graceMonths = Math.min(totalMonths - 1, Math.max(0, Number(item.graceMonths) || 0));
+    const rawElapsedMonths = Math.floor((info.elapsedDays || 0) / 30.4375);
+    const isMatured = (info.dday !== null && info.dday < 0) || rawElapsedMonths >= totalMonths;
+
+    if (isMatured) {
+      return {
+        hasTerm: true,
+        isMatured: true,
+        total: 0,
+        p: 0,
+        i: 0,
+        balance: 0,
+        totalMonths,
+        graceMonths,
+        elapsedMonths: totalMonths
+      };
+    }
+
+    const elapsedMonths = Math.min(totalMonths - 1, Math.max(0, rawElapsedMonths));
+    const method = item.repayMethod || "equal_pi";
+
+    let balance = principal;
+    let cur = { total: 0, p: 0, i: 0, balance: principal };
+
+    for (let m = 0; m <= elapsedMonths; m++) {
+      const interest = balance * r;
+      let p = 0;
+      const isGrace = m < graceMonths;
+
+      if (!isGrace && method !== "bullet") {
+        const repayMonths = Math.max(1, totalMonths - graceMonths);
+        if (m === totalMonths - 1) {
+          p = balance;
+        } else if (method === "equal_p") {
+          p = principal / repayMonths;
+        } else {
+          if (r === 0) {
+            p = principal / repayMonths;
+          } else {
+            const pmt = principal * (r * Math.pow(1 + r, repayMonths)) / (Math.pow(1 + r, repayMonths) - 1);
+            p = Math.max(0, pmt - interest);
+          }
+        }
+      }
+      p = Math.min(balance, p);
+      cur = { total: p + interest, p, i: interest, balance: Math.max(0, balance - p) };
+      balance = cur.balance;
+    }
+    return { ...cur, hasTerm: true, isMatured: false, totalMonths, graceMonths, elapsedMonths };
+  }
+
+  function calcSavingReturn(item) {
+    const rate = (Number(item.rate) || 0) / 100;
+    const info = getProgressInfo(item.startDate, item.maturityDate);
+    if (rate <= 0 || !info.totalDays) return null;
+    const mode = item.savingMode || "recurring";
+    const taxType = item.taxType || "normal";
+    let principalSum = 0;
+    let preTax = 0;
+
+    if (mode === "lump") {
+      principalSum = Number(item.amount) || 0;
+      preTax = principalSum * rate * (info.totalDays / 365);
+    } else {
+      const months = Math.max(1, Math.round(info.totalDays / 30.4375));
+      const monthly = (toDaily(item.amount, item.period) * 365) / 12;
+      principalSum = monthly * months;
+      preTax = monthly * (months * (months + 1) / 2) * (rate / 12);
+    }
+
+    const taxRate = taxType === "normal" ? 0.154 : 0;
+    const interestNet = preTax * (1 - taxRate);
+    return { mode, taxType, principalSum, preTax, interestNet, totalNet: principalSum + interestNet };
+  }
+
+  function getUpcomingAnnualItem() {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    const candidates = state.items.filter(i => i.type === "expense" && i.period === "year" && i.payMonth);
+    let best = null;
+    candidates.forEach(item => {
+      const pm = Number(item.payMonth) - 1;
+      let target = new Date(now.getFullYear(), pm, 1);
+      if (target < now) target = new Date(now.getFullYear() + 1, pm, 1);
+      const dday = daysBetween(now, target);
+      if (!best || dday < best.dday) best = { item, dday, payMonth: item.payMonth };
+    });
+    return best;
+  }
+
+  function resolveTheme() {
+    if (state.themeMode === "light" || state.themeMode === "dark") return state.themeMode;
+    const now = new Date();
+    const cur = now.getHours() * 60 + now.getMinutes();
+    const [sh, sm] = state.sunrise.split(":").map(Number);
+    const [eh, em] = state.sunset.split(":").map(Number);
+    return (cur >= sh * 60 + sm && cur < eh * 60 + em) ? "light" : "dark";
+  }
+
+  function applyTheme() {
+    const active = resolveTheme();
+    document.documentElement.setAttribute("data-theme", active);
+    const meta = document.getElementById("themeColorMeta");
+    if (meta) meta.setAttribute("content", active === "dark" ? "#0b0f17" : "#f4f6f9");
+    const labels = {
+      auto: `자동(${active === "dark" ? "야간·다크" : "주간·라이트"})`,
+      light: "라이트(수동)",
+      dark: "다크(수동)"
+    };
+    document.getElementById("themeQuickBtn").textContent = labels[state.themeMode];
+    document.getElementById("themeModeSelect").value = state.themeMode;
+    document.getElementById("sunriseInput").value = state.sunrise;
+    document.getElementById("sunsetInput").value = state.sunset;
+    document.getElementById("themeStatusText").textContent =
+      state.themeMode === "auto"
+        ? `일출 ${state.sunrise} ~ 일몰 ${state.sunset} 기준 자동 전환 중`
+        : "수동 오버라이드 활성 중 (자동으로 되돌리려면 자동 선택)";
+  }
+
+  function cycleThemeMode() {
+    const order = ["auto", "light", "dark"];
+    state.themeMode = order[(order.indexOf(state.themeMode) + 1) % order.length];
+    saveState(); applyTheme();
+  }
+  function setThemeMode(v) { state.themeMode = v; saveState(); applyTheme(); }
+  function saveSunTimes() {
+    state.sunrise = document.getElementById("sunriseInput").value || "07:00";
+    state.sunset = document.getElementById("sunsetInput").value || "18:00";
+    saveState(); applyTheme();
+  }
+
+  // ===== 치비 캐릭터 SVG 통합 렌더러 =====
+  function renderCharacterToSvg(svgEl, { job, character, wardrobe, moodKey, hasInsurance }) {
+    if (!svgEl) return;
+    const LINE = "#261712";
+    const eq = (wardrobe && wardrobe.equipped) || {};
+    const ch = character || defaultState.character;
+    const skin = CHAR_CATALOG.skins.find(s => s.id === ch.skin) || CHAR_CATALOG.skins[1];
+    const hairStyle = ch.hairStyle || "boy";
+    const hairColor = ch.hairColor || "#5b4133";
+
+    const jobPalettes = {
+      office:  { top: "#3a4d6b", rib: "#2d3c54", pants: "#4b4e54", collar: "shirt" },
+      medical: { top: "#0f766e", rib: "#115e59", pants: "#134e4a", collar: "vneck" },
+      tech:    { top: "#4338ca", rib: "#3730a3", pants: "#3f3f46", collar: "crew" },
+      sales:   { top: "#1d4ed8", rib: "#1e40af", pants: "#334155", collar: "shirt" },
+      pro:     { top: "#27272a", rib: "#18181b", pants: "#18181b", collar: "suit" },
+      field:   { top: "#b45309", rib: "#92400e", pants: "#3f3f46", collar: "crew" },
+      self:    { top: "#0369a1", rib: "#075985", pants: "#334155", collar: "apron" }
+    };
+
+    let pal;
+    if (eq.outfit === "job") {
+      pal = jobPalettes[job] || jobPalettes.office;
+    } else if (eq.outfit === "hoodie") {
+      pal = { top: "#64748b", rib: "#475569", pants: "#334155", collar: "hoodie" };
+    } else if (eq.outfit === "suit") {
+      pal = { top: "#263248", rib: "#1b2434", pants: "#1e293b", collar: "suit" };
+    } else if (eq.outfit === "cardigan") {
+      pal = { top: "#a89f91", rib: "#8c8273", pants: "#3b4252", collar: "cardigan" };
+    } else {
+      pal = { top: "#3a4d6b", rib: "#2d3c54", pants: "#4b4e54", collar: "shirt" };
+    }
+
+    const shieldHtml = hasInsurance
+      ? `<circle cx="110" cy="128" r="96" fill="none" stroke="var(--shield)" stroke-width="2.4" stroke-dasharray="6 5"/>`
+      : "";
+
+    let petHtml = "";
+    if (eq.pet === "cat") {
+      petHtml = `
+        <g>
+          <ellipse cx="38" cy="218" rx="14" ry="11" fill="#f59e0b" stroke="${LINE}" stroke-width="2.2"/>
+          <circle cx="38" cy="202" r="10.5" fill="#fbbf24" stroke="${LINE}" stroke-width="2.2"/>
+          <polygon points="30,195 31,184 37,193" fill="#f59e0b" stroke="${LINE}" stroke-width="2" stroke-linejoin="round"/>
+          <polygon points="46,195 45,184 39,193" fill="#f59e0b" stroke="${LINE}" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="34" cy="202" r="1.8" fill="${LINE}"/>
+          <circle cx="42" cy="202" r="1.8" fill="${LINE}"/>
+          <path d="M 36 206 Q 38 208 40 206" stroke="${LINE}" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+          <path d="M 24 220 Q 15 212 20 204" stroke="#f59e0b" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        </g>`;
+    } else if (eq.pet === "dog") {
+      petHtml = `
+        <g>
+          <ellipse cx="38" cy="218" rx="14" ry="11" fill="#d97706" stroke="${LINE}" stroke-width="2.2"/>
+          <circle cx="38" cy="202" r="10.5" fill="#eab308" stroke="${LINE}" stroke-width="2.2"/>
+          <ellipse cx="28" cy="203" rx="4" ry="7" fill="#a16207" stroke="${LINE}" stroke-width="2"/>
+          <ellipse cx="48" cy="203" rx="4" ry="7" fill="#a16207" stroke="${LINE}" stroke-width="2"/>
+          <circle cx="34" cy="201" r="1.8" fill="${LINE}"/>
+          <circle cx="42" cy="201" r="1.8" fill="${LINE}"/>
+          <ellipse cx="38" cy="205" rx="2.3" ry="1.7" fill="${LINE}"/>
+        </g>`;
+    } else if (eq.pet === "plant") {
+      petHtml = `
+        <g>
+          <polygon points="28,210 48,210 45,228 31,228" fill="#c2410c" stroke="${LINE}" stroke-width="2.2" stroke-linejoin="round"/>
+          <rect x="26" y="206" width="24" height="5" rx="2" fill="#ea580c" stroke="${LINE}" stroke-width="2.2"/>
+          <line x1="38" y1="206" x2="38" y2="191" stroke="#15803d" stroke-width="2.5" stroke-linecap="round"/>
+          <ellipse cx="31" cy="195" rx="7" ry="4" transform="rotate(-25 31 195)" fill="#22c55e" stroke="${LINE}" stroke-width="1.8"/>
+          <ellipse cx="45" cy="192" rx="7" ry="4" transform="rotate(25 45 192)" fill="#16a34a" stroke="${LINE}" stroke-width="1.8"/>
+        </g>`;
+    }
+
+    let frontHairHtml = "";
+    const highlightHtml = `
+      <ellipse cx="86" cy="44" rx="5.5" ry="2.4" transform="rotate(-24 86 44)" fill="#ffffff" opacity="0.22"/>
+      <ellipse cx="96" cy="41" rx="3" ry="1.8" transform="rotate(-20 96 41)" fill="#ffffff" opacity="0.18"/>
+      <ellipse cx="136" cy="45" rx="4.5" ry="2.2" transform="rotate(24 136 45)" fill="#ffffff" opacity="0.18"/>`;
+
+    if (hairStyle === "parted") {
+      frontHairHtml = `
+        <path d="M 68 74 Q 66 28 110 24 Q 154 28 152 74 Q 144 68 138 56 Q 124 44 114 54 Q 102 42 78 58 Q 72 68 68 74 Z"
+          fill="${hairColor}" stroke="${LINE}" stroke-width="2.6" stroke-linejoin="round"/>
+        ${highlightHtml}`;
+    } else if (hairStyle === "clean") {
+      frontHairHtml = `
+        <path d="M 69 72 Q 68 27 110 25 Q 152 27 151 72 Q 140 50 110 49 Q 80 50 69 72 Z"
+          fill="${hairColor}" stroke="${LINE}" stroke-width="2.6" stroke-linejoin="round"/>
+        ${highlightHtml}`;
+    } else {
+      frontHairHtml = `
+        <path d="M 68 74 Q 65 58 67 52 L 58 50 L 67 43 Q 67 34 73 32 Q 90 22 114 23 Q 134 24 141 35 Q 155 40 152 74
+                 Q 145 73 143 61 Q 134 52 127 49 Q 116 61 98 63 Q 103 57 104 54 Q 87 60 76 62 Q 73 68 68 74 Z"
+          fill="${hairColor}" stroke="${LINE}" stroke-width="2.6" stroke-linejoin="round"/>
+        ${highlightHtml}`;
+    }
+
+    let collarHtml = "";
+    if (pal.collar === "shirt") {
+      collarHtml = `
+        <path d="M 93 114 Q 110 123 127 114 L 119 128 L 110 119 L 101 128 Z" fill="#ffffff" stroke="${LINE}" stroke-width="2.3" stroke-linejoin="round"/>
+        <line x1="110" y1="119" x2="110" y2="124" stroke="${LINE}" stroke-width="1.8"/>`;
+      if (eq.outfit === "job" && job === "office") {
+        collarHtml += `<polygon points="110,120 106,133 110,152 114,133" fill="#b91c1c" stroke="${LINE}" stroke-width="1.6" stroke-linejoin="round"/>`;
+      }
+    } else if (pal.collar === "vneck") {
+      collarHtml = `
+        <polygon points="94,114 110,130 126,114" fill="#ccfbf1" stroke="${LINE}" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M 95 123 Q 110 156 125 123" stroke="#e2e8f0" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <circle cx="110" cy="149" r="5" fill="#94a3b8" stroke="${LINE}" stroke-width="1.8"/>`;
+    } else if (pal.collar === "hoodie") {
+      collarHtml = `
+        <path d="M 90 114 Q 110 130 130 114" stroke="${pal.rib}" stroke-width="6" fill="none" stroke-linecap="round"/>
+        <line x1="104" y1="122" x2="104" y2="140" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="116" y1="122" x2="116" y2="140" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round"/>`;
+    } else if (pal.collar === "suit") {
+      collarHtml = `
+        <polygon points="94,114 110,144 126,114" fill="#ffffff" stroke="${LINE}" stroke-width="2" stroke-linejoin="round"/>
+        <polygon points="110,118 106,131 110,151 114,131" fill="#dc2626" stroke="${LINE}" stroke-width="1.5"/>`;
+    } else if (pal.collar === "cardigan") {
+      collarHtml = `
+        <polygon points="94,114 110,148 126,114" fill="#f8fafc" stroke="${LINE}" stroke-width="2" stroke-linejoin="round"/>
+        <circle cx="110" cy="153" r="2.2" fill="${LINE}"/>
+        <circle cx="110" cy="164" r="2.2" fill="${LINE}"/>`;
+    } else if (pal.collar === "apron") {
+      collarHtml = `
+        <rect x="86" y="132" width="48" height="42" rx="4" fill="#f8fafc" stroke="${LINE}" stroke-width="2.2"/>
+        <line x1="94" y1="116" x2="94" y2="132" stroke="#f8fafc" stroke-width="3.5"/>
+        <line x1="126" y1="116" x2="126" y2="132" stroke="#f8fafc" stroke-width="3.5"/>`;
+    } else {
+      collarHtml = `<path d="M 94 114 Q 110 124 126 114" fill="none" stroke="${LINE}" stroke-width="2.2" stroke-linecap="round"/>`;
+    }
+
+    let browL = `M 85 69 Q 92 65 98 69`;
+    let browR = `M 122 69 Q 128 65 135 69`;
+    let mouthHtml = `<path d="M 103 95 Q 110 101 117 95" fill="none" stroke="${LINE}" stroke-width="2.4" stroke-linecap="round"/>`;
+    let extraFaceHtml = "";
+
+    if (moodKey === "good") {
+      mouthHtml = `
+        <path d="M 100 92 Q 110 93 120 92 Q 120 104 110 104 Q 100 104 100 92 Z" fill="#6b2722" stroke="${LINE}" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M 103.5 99 Q 110 96 116.5 99 Q 114 103.5 110 103.5 Q 106 103.5 103.5 99 Z" fill="#f08078"/>`;
+    } else if (moodKey === "danger") {
+      browL = `M 85 71 Q 92 68 98 66`;
+      browR = `M 122 66 Q 128 68 135 71`;
+      mouthHtml = `<path d="M 103 101 Q 110 94 117 101" fill="none" stroke="${LINE}" stroke-width="2.4" stroke-linecap="round"/>`;
+      extraFaceHtml = `<path d="M 142 68 Q 146 74 143 78 Q 139 78 142 68 Z" fill="#38bdf8" stroke="${LINE}" stroke-width="1.4"/>`;
+    } else if (moodKey === "over" || moodKey === "loan") {
+      browL = `M 85 70 Q 92 67 98 68`;
+      browR = `M 122 68 Q 128 67 135 70`;
+      mouthHtml = `<path d="M 104 97 Q 110 95 116 97" fill="none" stroke="${LINE}" stroke-width="2.4" stroke-linecap="round"/>`;
+    }
+
+    let accHtml = "";
+    const effectiveHat = eq.hat || (eq.outfit === "job" && job === "field" ? "hardhat" : null);
+    if (effectiveHat === "hardhat") {
+      accHtml += `
+        <path d="M 70 48 Q 110 14 150 48 Z" fill="#f59e0b" stroke="${LINE}" stroke-width="2.4" stroke-linejoin="round"/>
+        <rect x="66" y="45" width="88" height="7" rx="3.5" fill="#d97706" stroke="${LINE}" stroke-width="2.2"/>`;
+    } else if (effectiveHat === "cap") {
+      accHtml += `
+        <path d="M 70 44 Q 76 14 110 14 Q 144 14 150 44 Z" fill="#2563eb" stroke="${LINE}" stroke-width="2.4"/>
+        <path d="M 68 44 Q 114 36 160 47 Q 132 52 68 44 Z" fill="#1d4ed8" stroke="${LINE}" stroke-width="2.2"/>`;
+    } else if (effectiveHat === "beanie") {
+      accHtml += `
+        <path d="M 70 46 Q 74 14 110 14 Q 146 14 150 46 Z" fill="#d97706" stroke="${LINE}" stroke-width="2.4"/>
+        <rect x="67" y="38" width="86" height="10" rx="5" fill="#b45309" stroke="${LINE}" stroke-width="2.2"/>
+        <circle cx="110" cy="11" r="6" fill="#f59e0b" stroke="${LINE}" stroke-width="2"/>`;
+    } else if (effectiveHat === "beret") {
+      accHtml += `
+        <ellipse cx="105" cy="28" rx="39" ry="14" transform="rotate(-7 105 28)" fill="#9f1239" stroke="${LINE}" stroke-width="2.4"/>
+        <path d="M 101 12 L 105 18" stroke="${LINE}" stroke-width="3" stroke-linecap="round"/>`;
+    } else if (effectiveHat === "crown") {
+      accHtml += `
+        <polygon points="88,28 93,10 103,20 110,7 117,20 127,10 132,28" fill="#fbbf24" stroke="${LINE}" stroke-width="2.2" stroke-linejoin="round"/>`;
+    }
+
+    const effectiveAcc = eq.accessory || (eq.outfit === "job" && job === "tech" ? "glasses" : null);
+    if (effectiveAcc === "glasses") {
+      accHtml += `
+        <rect x="80" y="71" width="24" height="19" rx="5" fill="rgba(255,255,255,0.18)" stroke="${LINE}" stroke-width="2.4"/>
+        <rect x="116" y="71" width="24" height="19" rx="5" fill="rgba(255,255,255,0.18)" stroke="${LINE}" stroke-width="2.4"/>
+        <line x1="104" y1="80" x2="116" y2="80" stroke="${LINE}" stroke-width="2.4"/>`;
+    } else if (effectiveAcc === "sunglasses") {
+      accHtml += `
+        <rect x="79" y="70" width="26" height="20" rx="6" fill="#1c1917" stroke="${LINE}" stroke-width="2.2"/>
+        <rect x="115" y="70" width="26" height="20" rx="6" fill="#1c1917" stroke="${LINE}" stroke-width="2.2"/>
+        <line x1="105" y1="79" x2="115" y2="79" stroke="${LINE}" stroke-width="2.6"/>
+        <line x1="84" y1="74" x2="91" y2="74" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+        <line x1="120" y1="74" x2="127" y2="74" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.5"/>`;
+    } else if (effectiveAcc === "coffee") {
+      accHtml += `
+        <rect x="155" y="156" width="16" height="20" rx="3" fill="#f8fafc" stroke="${LINE}" stroke-width="2"/>
+        <rect x="153.5" y="153.5" width="19" height="4.5" rx="2" fill="#78350f" stroke="${LINE}" stroke-width="1.8"/>
+        <rect x="156.5" y="162" width="13" height="7" fill="#d97706" opacity="0.85"/>`;
+    } else if (effectiveAcc === "bag") {
+      accHtml += `
+        <line x1="83" y1="118" x2="144" y2="167" stroke="#78350f" stroke-width="4.5" stroke-linecap="round"/>
+        <rect x="134" y="161" width="22" height="17" rx="4" fill="#92400e" stroke="${LINE}" stroke-width="2.2"/>`;
+    }
+
+    svgEl.innerHTML = `
+      <g>${shieldHtml}</g>
+      <g><ellipse cx="110" cy="227" rx="44" ry="8" fill="#d9c6ba" opacity="0.72"/></g>
+      <g>${petHtml}</g>
+
+      <!-- 다리 & 흰 스니커즈 -->
+      <g>
+        <path d="M 80 171 L 140 171 L 141 214 L 114 214 L 110 192 L 106 214 L 79 214 Z"
+          fill="${pal.pants}" stroke="${LINE}" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M 81 178 Q 87 183 90 174" fill="none" stroke="${LINE}" stroke-width="1.6" opacity="0.55"/>
+        <path d="M 139 178 Q 133 183 130 174" fill="none" stroke="${LINE}" stroke-width="1.6" opacity="0.55"/>
+        <path d="M 76 221 Q 76 213 88 213 L 104 213 Q 106 218 105 224 Q 90 227 77 224 Z"
+          fill="#ffffff" stroke="${LINE}" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M 77 223 Q 91 226 105 223" fill="none" stroke="#cbd5e1" stroke-width="2.2"/>
+        <line x1="84" y1="216" x2="91" y2="216" stroke="${LINE}" stroke-width="1.6" stroke-linecap="round"/>
+        <line x1="83" y1="219" x2="90" y2="219" stroke="${LINE}" stroke-width="1.6" stroke-linecap="round"/>
+        <path d="M 144 221 Q 144 213 132 213 L 116 213 Q 114 218 115 224 Q 130 227 143 224 Z"
+          fill="#ffffff" stroke="${LINE}" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M 115 223 Q 129 226 143 223" fill="none" stroke="#cbd5e1" stroke-width="2.2"/>
+        <line x1="129" y1="216" x2="136" y2="216" stroke="${LINE}" stroke-width="1.6" stroke-linecap="round"/>
+        <line x1="130" y1="219" x2="137" y2="219" stroke="${LINE}" stroke-width="1.6" stroke-linecap="round"/>
+      </g>
+
+      <!-- 몸통 & 팔 & 손 -->
+      <g>
+        <path d="M 59 164 C 54 170 57 179 64 179 C 68 179 71 175 71 171 L 73 166 Z"
+          fill="${skin.light}" stroke="${LINE}" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M 161 164 C 166 170 163 179 156 179 C 152 179 149 175 149 171 L 147 166 Z"
+          fill="${skin.light}" stroke="${LINE}" stroke-width="2.4" stroke-linejoin="round"/>
+        <rect x="100" y="106" width="20" height="16" rx="6" fill="${skin.dark}" stroke="${LINE}" stroke-width="2.4"/>
+        <path d="M 76 120 Q 88 112 110 112 Q 132 112 144 120 L 165 162 L 150 169 L 142 144 L 144 174 Q 110 179 76 174 L 78 144 L 70 169 L 55 162 Z"
+          fill="${pal.top}" stroke="${LINE}" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M 57 158 L 71 165 L 70 169 L 55 162 Z" fill="${pal.rib}" stroke="${LINE}" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M 163 158 L 149 165 L 150 169 L 165 162 Z" fill="${pal.rib}" stroke="${LINE}" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M 77 169 Q 110 174 143 169 L 144 174 Q 110 179 76 174 Z" fill="${pal.rib}" stroke="${LINE}" stroke-width="2" stroke-linejoin="round"/>
+        ${collarHtml}
+      </g>
+
+      <!-- 머리 & 귀 -->
+      <g>
+        <path d="M 71 76 Q 60 76 61 88 Q 62 98 73 96" fill="${skin.light}" stroke="${LINE}" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M 68 83 Q 65 86 68 90" fill="none" stroke="${LINE}" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M 149 76 Q 160 76 159 88 Q 158 98 147 96" fill="${skin.light}" stroke="${LINE}" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M 152 83 Q 155 86 152 90" fill="none" stroke="${LINE}" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M 69 72 Q 69 36 110 36 Q 151 36 151 72 Q 151 114 110 114 Q 69 114 69 72 Z"
+          fill="${skin.light}" stroke="${LINE}" stroke-width="2.6"/>
+        ${frontHairHtml}
+      </g>
+
+      <!-- 표정 (눈 · 눈썹 · 볼터치 · 입) -->
+      <g>
+        <ellipse cx="82" cy="93" rx="7" ry="3.8" fill="#f5a08b" opacity="0.72"/>
+        <ellipse cx="138" cy="93" rx="7" ry="3.8" fill="#f5a08b" opacity="0.72"/>
+        <ellipse cx="92" cy="81" rx="5.5" ry="6.5" fill="#2b1812"/>
+        <circle cx="90" cy="78.5" r="2.1" fill="#ffffff"/>
+        <ellipse cx="128" cy="81" rx="5.5" ry="6.5" fill="#2b1812"/>
+        <circle cx="126" cy="78.5" r="2.1" fill="#ffffff"/>
+        <path d="${browL}" fill="none" stroke="${LINE}" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="${browR}" fill="none" stroke="${LINE}" stroke-width="2.4" stroke-linecap="round"/>
+        ${mouthHtml}
+        ${extraFaceHtml}
+      </g>
+
+      <!-- 모자 & 소품 -->
+      <g>${accHtml}</g>
+    `;
+  }
+
+  function renderCharacterControls() {
+    const eq = state.wardrobe.equipped;
+    const ch = state.character;
+    const box = document.getElementById("characterControls");
+    if (!box) return;
+
+    const btnList = (title, items, activeId, onclickFn) => `
+      <div class="cust-group">
+        <div class="cust-title">${title}</div>
+        <div class="cust-opts">
+          ${items.map(it => {
+            const val = it.id === null ? "null" : `'${it.id}'`;
+            const isActive = activeId === it.id;
+            return `<button type="button" class="cust-btn ${isActive ? "active" : ""}" onclick="${onclickFn}(${val})">${it.label}</button>`;
+          }).join("")}
+        </div>
+      </div>
+    `;
+
+    const swatchList = (title, items, activeId, onclickFn, colorKey) => `
+      <div class="cust-group">
+        <div class="cust-title">${title}</div>
+        <div class="cust-opts">
+          ${items.map(it => `
+            <button type="button" class="swatch-btn ${activeId === it.id ? "active" : ""}"
+              style="background:${it[colorKey]};" onclick="${onclickFn}('${it.id}')" aria-label="${it.id}"></button>
+          `).join("")}
+        </div>
+      </div>
+    `;
+
+    box.innerHTML =
+      swatchList("피부톤", CHAR_CATALOG.skins, ch.skin, "setCharSkin", "light") +
+      btnList("헤어스타일", CHAR_CATALOG.hairStyles, ch.hairStyle, "setCharHairStyle") +
+      swatchList("머리색", CHAR_CATALOG.hairColors, ch.hairColor, "setCharHairColor", "id") +
+      btnList("의상", CHAR_CATALOG.outfits, eq.outfit, "setWardrobeOutfit") +
+      (eq.outfit === "job" ? btnList("직업 선택", CHAR_CATALOG.jobs, state.job, "setCharJob") : "") +
+      btnList("모자", CHAR_CATALOG.hats, eq.hat, "setWardrobeHat") +
+      btnList("소품", CHAR_CATALOG.accessories, eq.accessory, "setWardrobeAccessory") +
+      btnList("동반자", CHAR_CATALOG.pets, eq.pet, "setWardrobePet");
+  }
+
+  function refreshCharacterViews() {
+    const opts = {
+      job: state.job,
+      character: state.character,
+      wardrobe: state.wardrobe,
+      moodKey: currentMood.key,
+      hasInsurance: currentHasInsurance
+    };
+    renderCharacterToSvg(document.getElementById("charSvg"), opts);
+    const previewEl = document.getElementById("previewCharSvg");
+    if (previewEl) renderCharacterToSvg(previewEl, opts);
+    document.getElementById("jobSelect").value = state.job;
+    if (document.getElementById("characterModal").classList.contains("open")) {
+      renderCharacterControls();
+    }
+  }
+
+  function openCharacterModal() {
+    document.getElementById("characterModal").classList.add("open");
+    renderCharacterControls();
+    refreshCharacterViews();
+  }
+  function closeCharacterModal() {
+    document.getElementById("characterModal").classList.remove("open");
+  }
+  function closeCharModalOnBackdrop(e) {
+    if (e.target.id === "characterModal") closeCharacterModal();
+  }
+
+  function setCharJob(v) { state.job = v; saveState(); refreshCharacterViews(); }
+  function setCharSkin(v) { state.character.skin = v; saveState(); refreshCharacterViews(); }
+  function setCharHairStyle(v) { state.character.hairStyle = v; saveState(); refreshCharacterViews(); }
+  function setCharHairColor(v) { state.character.hairColor = v; saveState(); refreshCharacterViews(); }
+  function setWardrobeOutfit(v) { state.wardrobe.equipped.outfit = v; saveState(); refreshCharacterViews(); }
+  function setWardrobeHat(v) { state.wardrobe.equipped.hat = v; saveState(); refreshCharacterViews(); }
+  function setWardrobeAccessory(v) { state.wardrobe.equipped.accessory = v; saveState(); refreshCharacterViews(); }
+  function setWardrobePet(v) { state.wardrobe.equipped.pet = v; saveState(); refreshCharacterViews(); }
+
+  function render() {
+    applyTheme();
+    document.getElementById("jobSelect").value = state.job;
+    syncFormFields("add");
+    updatePreview("add");
+
+    const incomeItems = state.items.filter(i => i.type === "income");
+    const expenseItems = state.items.filter(i => i.type === "expense");
+    const insuranceItems = expenseItems.filter(i => i.category === "insurance");
+    const savingItems = state.items.filter(i => i.type === "saving");
+    const allowBudgetItems = state.items.filter(i => i.type === "allowance" && (i.subType || "budget") === "budget");
+    const allowSpendItems = state.items.filter(i => i.type === "allowance" && i.subType === "spend");
+    const loanItems = state.items.filter(i => i.type === "loan");
+
+    const dailyIncome = incomeItems.reduce((s, i) => s + toDaily(i.amount, i.period), 0);
+    const dailyCoreExpense = expenseItems.reduce((s, i) => s + toDaily(i.amount, i.period), 0);
+    const dailyInsurance = insuranceItems.reduce((s, i) => s + toDaily(i.amount, i.period), 0);
+
+    const activeRecurringSavings = savingItems.filter(i => {
+      if ((i.savingMode || "recurring") !== "recurring") return false;
+      const info = getProgressInfo(i.startDate, i.maturityDate);
+      return info.dday === null || info.dday >= 0;
+    });
+    const lumpSavings = savingItems.filter(i => (i.savingMode || "recurring") === "lump");
+    const dailySaving = activeRecurringSavings.reduce((s, i) => s + toDaily(i.amount, i.period), 0);
+    const totalLumpSaving = lumpSavings.reduce((s, i) => s + (Number(i.amount) || 0), 0);
+
+    const dailyAllowBudget = allowBudgetItems.reduce((s, i) => s + toDaily(i.amount, i.period), 0);
+    const dailyAllowSpend = allowSpendItems.reduce((s, i) => s + toDaily(i.amount, i.period), 0);
+
+    let monthlyLoanTotal = 0, monthlyLoanP = 0, monthlyLoanI = 0, activeLoanCount = 0;
+    loanItems.forEach(l => {
+      const m = calcLoanSchedule(l);
+      if (m.hasTerm && !m.isMatured) activeLoanCount++;
+      monthlyLoanTotal += m.total;
+      monthlyLoanP += m.p;
+      monthlyLoanI += m.i;
+    });
+    const dailyLoan = toDaily(monthlyLoanTotal, "month");
+
+    const dailyExpense = dailyCoreExpense + dailyAllowBudget + dailyLoan;
+    const surplus = dailyIncome - dailyExpense;
+    const unallocated = surplus - dailySaving;
+    const savingRate = dailyIncome > 0 ? Math.round((dailySaving / dailyIncome) * 100) : 0;
+    const insRate = dailyIncome > 0 ? dailyInsurance / dailyIncome : 0;
+    const dsr = dailyIncome > 0 ? dailyLoan / dailyIncome : 0;
+
+    const monthlyAllowBudget = (dailyAllowBudget * 365) / 12;
+    const monthlyAllowSpend = (dailyAllowSpend * 365) / 12;
+    const allowRemain = monthlyAllowBudget - monthlyAllowSpend;
+    const allowPct = monthlyAllowBudget > 0 ? Math.round((monthlyAllowSpend / monthlyAllowBudget) * 100) : 0;
+
+    document.getElementById("dailyIncomeText").textContent = "+" + fmt(dailyIncome);
+    document.getElementById("incomeSubText").textContent = `월 ${fmt(dailyIncome * 365 / 12)} · 연 ${fmt(dailyIncome * 365)}`;
+    document.getElementById("dailyExpenseText").textContent = "-" + fmt(dailyExpense);
+    document.getElementById("expenseSubText").textContent = `정기 ${fmt(dailyCoreExpense - dailyInsurance)} · 보험 ${fmt(dailyInsurance)}`;
+
+    document.getElementById("dailySavingText").textContent = `저축·투자 일평균 ${fmt(dailySaving)}`;
+    document.getElementById("savingSubText").textContent =
+      `연 예상 적립 ${fmt(dailySaving * 365)}`
+      + (totalLumpSaving > 0 ? ` · 거치 예치 ${fmt(totalLumpSaving)}` : "")
+      + ` · 미배분 ${unallocated >= 0 ? "+" : ""}${fmt(unallocated)}/일`;
+    document.getElementById("savingRateBadge").textContent = `저축률 ${savingRate}%`;
+
+    document.getElementById("allowanceText").textContent =
+      monthlyAllowBudget > 0
+        ? `생존비 ${allowRemain >= 0 ? "잔액 " + fmt(allowRemain) : "초과 " + fmt(Math.abs(allowRemain))} / 월 ${fmt(monthlyAllowBudget)}`
+        : "생존비 배정 항목을 추가해 보세요";
+    document.getElementById("allowancePctBadge").textContent = `${allowPct}% 사용`;
+    const prog = document.getElementById("allowanceProgress");
+    prog.style.width = `${Math.min(allowPct, 100)}%`;
+    prog.classList.toggle("over", allowPct > 100);
+
+    const loanBar = document.getElementById("loanSummaryBar");
+    loanBar.style.display = loanItems.length ? "flex" : "none";
+    document.getElementById("dailyLoanText").textContent = `대출 상환 일평균 ${fmt(dailyLoan)}`;
+    document.getElementById("loanSubText").textContent =
+      `순비용(이자) ${fmt(monthlyLoanI)} · 부채감소(원금) ${fmt(monthlyLoanP)}`;
+    document.getElementById("loanCountBadge").textContent =
+      activeLoanCount === loanItems.length ? `${loanItems.length}건` : `진행 ${activeLoanCount}/${loanItems.length}건`;
+
+    const upcoming = getUpcomingAnnualItem();
+    const annualBar = document.getElementById("upcomingAnnualBar");
+    if (upcoming) {
+      annualBar.style.display = "flex";
+      document.getElementById("upcomingAnnualText").textContent = `다음 연납: ${upcoming.item.name} (${upcoming.payMonth}월)`;
+      document.getElementById("upcomingAnnualSub").textContent = `예정 금액 ${fmt(upcoming.item.amount)}`;
+      document.getElementById("upcomingAnnualBadge").textContent = `D-${upcoming.dday}`;
+    } else {
+      annualBar.style.display = "none";
+    }
+
+    const wrap = document.getElementById("charWrap");
+    const bubble = document.getElementById("moodBubble");
+    wrap.classList.remove("mood-danger");
+
+    if (dailyExpense > dailyIncome) {
+      currentMood = { key: "danger", text: "지출이 조금 앞섰어요" };
+      wrap.classList.add("mood-danger");
+    } else if (monthlyAllowBudget > 0 && monthlyAllowSpend > monthlyAllowBudget) {
+      currentMood = { key: "over", text: "생존비 한도를 조금 넘겼어요" };
+    } else if (dsr > 0.35) {
+      currentMood = { key: "loan", text: "대출 상환 비중 확인 중" };
+    } else if (insRate > 0.15) {
+      currentMood = { key: "ins", text: "보험 비중 확인해 보세요" };
+    } else if (savingRate >= 20) {
+      currentMood = { key: "good", text: "차분히 쌓이는 중" };
+    } else {
+      currentMood = { key: "normal", text: "소비는 무난해요" };
+    }
+    bubble.textContent = currentMood.text;
+    currentHasInsurance = insuranceItems.length > 0;
+    refreshCharacterViews();
+
+    document.getElementById("netBadge").textContent =
+      `가용 잉여 ${surplus >= 0 ? "+" : ""}${fmt(surplus)}/일 · 생존비 배정 ${fmt(dailyAllowBudget)}/일 포함`;
+
+    document.getElementById("bonusSavingInfo").textContent =
+      allowRemain > 0
+        ? `현재 남은 생존비 약 ${fmt(allowRemain)}/월 (자동 합산 안 됨)`
+        : "현재 남은 생존비가 없습니다.";
+
+    document.querySelectorAll(".chip").forEach(c => {
+      const k = c.dataset.filter;
+      c.classList.toggle("active", (filterKey === null && k === "all") || filterKey === k);
+    });
+
+    const filtered = state.items.filter(i => {
+      if (!filterKey) return true;
+      if (filterKey === "insurance") return i.type === "expense" && i.category === "insurance";
+      return i.type === filterKey;
+    });
+
+    document.getElementById("itemList").innerHTML = filtered.length ? filtered.map(i => {
+      const uiType = modelToUiType(i);
+      const isLump = i.type === "saving" && (i.savingMode || "recurring") === "lump";
+      const subBadge = i.type === "allowance" ? (i.subType === "spend" ? " · 소비" : " · 배정") : "";
+      const payBadge = i.payMonth ? ` · ${i.payMonth}월 납부` : "";
+      const periodTag = isLump ? "거치식" : PERIOD_LABEL[i.period];
+      const info = getProgressInfo(i.startDate, i.maturityDate);
+      let extra = "";
+
+      if (i.type === "loan") {
+        const m = calcLoanSchedule(i);
+        if (m.isMatured) {
+          extra = `원금 ${fmt(i.amount)} · 연 ${i.rate || 0}% · ${REPAY_LABEL[i.repayMethod || "equal_pi"]}`
+                + `<br>상환 완료 (만기 경과 · 잔액 0원)`;
+        } else if (!m.hasTerm) {
+          extra = `원금 ${fmt(i.amount)} · 연 ${i.rate || 0}% · <span style="color:var(--expense);">대출기간 또는 만기일을 설정해 주세요</span>`;
+        } else {
+          extra = `원금 ${fmt(i.amount)} · 잔액 약 ${fmt(m.balance)} · 연 ${i.rate || 0}% · ${REPAY_LABEL[i.repayMethod || "equal_pi"]}`
+                + (m.graceMonths > 0 ? ` (거치 ${m.graceMonths}개월)` : "")
+                + `<br>이번 달 상환 ${fmt(m.total)} (원금 ${fmt(m.p)} · 이자 ${fmt(m.i)})`;
+          if (info.dday !== null) extra += ` · D-${info.dday}`;
+          if (info.pct !== null) extra += ` (${info.pct}%)`;
+        }
+      } else if (isLump) {
+        extra = `예치 원금 ${(i.amount / 10000).toLocaleString("ko-KR", { maximumFractionDigits: 4 })}만(${fmt(i.amount)})`;
+        if (info.dday !== null) {
+          extra += info.dday < 0 ? ` · 만기 완료` : ` · D-${info.dday}`;
+        }
+        if (info.pct !== null && info.dday >= 0) extra += ` (${info.pct}%)`;
+        if (i.rate > 0) {
+          const sv = calcSavingReturn(i);
+          if (sv) {
+            const tLbl = TAX_LABEL[sv.taxType] || "일반과세";
+            extra += `<br>거치식 · 연 ${i.rate}% · ${tLbl} · 예상 이자 ${fmt(sv.interestNet)} (만기 약 ${fmt(sv.totalNet)})`;
+          }
+        }
+      } else {
+        extra = `${(i.amount / 10000).toLocaleString("ko-KR", { maximumFractionDigits: 4 })}만(${fmt(i.amount)}) → 일 ${fmt(toDaily(i.amount, i.period))}`;
+        if (info.dday !== null) {
+          extra += info.dday < 0 ? ` · 만기 완료` : ` · D-${info.dday}`;
+        }
+        if (info.pct !== null && (info.dday === null || info.dday >= 0)) extra += ` (${info.pct}%)`;
+        if (i.type === "saving" && i.rate > 0) {
+          const sv = calcSavingReturn(i);
+          if (sv) {
+            const tLbl = TAX_LABEL[sv.taxType] || "일반과세";
+            extra += `<br>적립식 · 연 ${i.rate}% · ${tLbl} · 예상 이자 ${fmt(sv.interestNet)} (만기 약 ${fmt(sv.totalNet)})`;
+          }
+        }
+      }
+
+      return `
+        <div class="item">
+          <div>
+            <div><strong>${escHtml(i.name)}</strong> · <span class="item-meta">${TYPE_LABEL[uiType]}${subBadge}${payBadge} · ${periodTag} · ${i.kind === "fixed" ? "고정" : "변동"}</span></div>
+            <div class="item-meta">${extra}</div>
+          </div>
+          <div class="item-actions">
+            <button class="edit-btn" onclick="openEditModal(${i.id})">수정</button>
+            <button class="del-btn" onclick="deleteItem(${i.id})">삭제</button>
+          </div>
+        </div>
+      `;
+    }).join("") : `<div class="item-meta">등록된 항목이 없습니다.</div>`;
+
+    const savedExpense = state.baseline.dailyExpense - dailyExpense;
+    const deltaSaving = dailySaving - (state.baseline.dailySaving || 0);
+    document.getElementById("baselineText").textContent =
+      `기준선 대비 일 소비 ${savedExpense >= 0 ? "-" : "+"}${fmt(Math.abs(savedExpense))} · 일 저축 ${deltaSaving >= 0 ? "+" : "-"}${fmt(Math.abs(deltaSaving))}`;
+  }
+
+  function recordBonusSaving() {
+    const dailyAllowBudget = state.items.filter(i => i.type === "allowance" && (i.subType || "budget") === "budget")
+      .reduce((s, i) => s + toDaily(i.amount, i.period), 0);
+    const dailyAllowSpend = state.items.filter(i => i.type === "allowance" && i.subType === "spend")
+      .reduce((s, i) => s + toDaily(i.amount, i.period), 0);
+    const remain = Math.round(((dailyAllowBudget - dailyAllowSpend) * 365) / 12);
+    if (remain <= 0) {
+      alert("적립할 생존비 잔액이 없습니다.");
+      return;
+    }
+    state.items.unshift({
+      id: Date.now(),
+      type: "saving",
+      category: "general",
+      savingMode: "lump",
+      taxType: "normal",
+      name: "생존비 잔액 보너스 적립",
+      amount: remain,
+      period: "year",
+      kind: "variable",
+      rate: 0
+    });
+    saveState();
+    switchTab("items");
+    filterKey = "saving";
+    render();
+  }
+
+  function addItem() {
+    const name = document.getElementById("nameInput").value.trim();
+    const amount = manToWon(document.getElementById("amountManInput").value);
+    const uiType = document.getElementById("typeInput").value;
+    const startDate = document.getElementById("startDateInput").value;
+    const maturityDate = document.getElementById("maturityInput").value;
+    const loanMonths = Number(document.getElementById("loanMonthsInput").value) || 0;
+    const savingMode = document.getElementById("savingModeInput").value;
+    const period = uiType === "loan"
+      ? "month"
+      : (uiType === "saving" && savingMode === "lump")
+        ? "year"
+        : document.getElementById("periodInput").value;
+
+    if (!name || amount <= 0) return;
+    if (startDate && maturityDate && startDate > maturityDate) {
+      alert("시작일은 만기일보다 늦을 수 없습니다.");
+      return;
+    }
+    if (uiType === "loan") {
+      const hasValidDates = startDate && maturityDate && startDate < maturityDate;
+      if (loanMonths <= 0 && !hasValidDates) {
+        alert("대출기간(개월) 또는 시작일·만기일을 입력해 주세요.");
+        return;
+      }
+    }
+
+    const { type, category, subType } = uiTypeToModel(uiType, document.getElementById("allowanceSubInput").value);
+    state.items.unshift({
+      id: Date.now(),
+      type,
+      category,
+      subType,
+      period,
+      kind: document.getElementById("kindInput").value,
+      name,
+      amount,
+      payMonth: (uiType === "expense" || uiType === "insurance") && period === "year"
+        ? Number(document.getElementById("payMonthInput").value) || null
+        : null,
+      savingMode: uiType === "saving" ? savingMode : "recurring",
+      taxType: uiType === "saving" ? document.getElementById("taxTypeInput").value : "normal",
+      startDate: (uiType === "saving" || uiType === "insurance" || uiType === "loan") ? startDate : "",
+      maturityDate: (uiType === "saving" || uiType === "insurance" || uiType === "loan") ? maturityDate : "",
+      rate: uiType === "loan"
+        ? Number(document.getElementById("rateInput").value) || 0
+        : uiType === "saving"
+          ? Number(document.getElementById("savingRateInput").value) || 0
+          : 0,
+      loanMonths: uiType === "loan" ? loanMonths : 0,
+      graceMonths: uiType === "loan" ? Number(document.getElementById("graceMonthsInput").value) || 0 : 0,
+      repayMethod: uiType === "loan" ? document.getElementById("repayMethodInput").value : null
+    });
+    document.getElementById("nameInput").value = "";
+    document.getElementById("amountManInput").value = "";
+    document.getElementById("startDateInput").value = "";
+    document.getElementById("maturityInput").value = "";
+    document.getElementById("rateInput").value = "";
+    document.getElementById("savingRateInput").value = "";
+    document.getElementById("loanMonthsInput").value = "";
+    document.getElementById("graceMonthsInput").value = "";
+    document.getElementById("payMonthInput").value = "";
+    saveState(); render();
+  }
+
+  function openEditModal(id) {
+    const item = state.items.find(i => i.id === id);
+    if (!item) return;
+    editingId = id;
+    const uiType = modelToUiType(item);
+    document.getElementById("editType").value = uiType;
+    document.getElementById("editPeriod").value = item.period;
+    document.getElementById("editName").value = item.name;
+    document.getElementById("editAmountMan").value = Number((item.amount / 10000).toFixed(4));
+    document.getElementById("editKind").value = item.kind;
+    document.getElementById("editAllowanceSub").value = item.subType || "budget";
+    document.getElementById("editStartDate").value = item.startDate || "";
+    document.getElementById("editMaturity").value = item.maturityDate || "";
+    document.getElementById("editRate").value = item.rate || "";
+    document.getElementById("editSavingRate").value = item.rate || "";
+    const dateInfo = getProgressInfo(item.startDate, item.maturityDate);
+    document.getElementById("editLoanMonths").value = item.loanMonths
+      || (dateInfo.totalDays ? Math.max(1, Math.round(dateInfo.totalDays / 30.4375)) : "");
+    document.getElementById("editGraceMonths").value = item.graceMonths || "";
+    document.getElementById("editSavingMode").value = item.savingMode || "recurring";
+    document.getElementById("editTaxType").value = item.taxType || "normal";
+    document.getElementById("editPayMonth").value = item.payMonth || "";
+    document.getElementById("editRepayMethod").value = item.repayMethod || "equal_pi";
+    syncFormFields("edit");
+    updatePreview("edit");
+    document.getElementById("editModal").classList.add("open");
+  }
+  function closeEditModal() {
+    editingId = null;
+    document.getElementById("editModal").classList.remove("open");
+  }
+  function closeEditOnBackdrop(e) {
+    if (e.target.id === "editModal") closeEditModal();
+  }
+  function saveEditItem() {
+    if (editingId == null) return;
+    const name = document.getElementById("editName").value.trim();
+    const amount = manToWon(document.getElementById("editAmountMan").value);
+    const uiType = document.getElementById("editType").value;
+    const startDate = document.getElementById("editStartDate").value;
+    const maturityDate = document.getElementById("editMaturity").value;
+    const loanMonths = Number(document.getElementById("editLoanMonths").value) || 0;
+    const savingMode = document.getElementById("editSavingMode").value;
+    const period = uiType === "loan"
+      ? "month"
+      : (uiType === "saving" && savingMode === "lump")
+        ? "year"
+        : document.getElementById("editPeriod").value;
+
+    if (!name || amount <= 0) return;
+    if (startDate && maturityDate && startDate > maturityDate) {
+      alert("시작일은 만기일보다 늦을 수 없습니다.");
+      return;
+    }
+    if (uiType === "loan") {
+      const hasValidDates = startDate && maturityDate && startDate < maturityDate;
+      if (loanMonths <= 0 && !hasValidDates) {
+        alert("대출기간(개월) 또는 시작일·만기일을 입력해 주세요.");
+        return;
+      }
+    }
+
+    const { type, category, subType } = uiTypeToModel(uiType, document.getElementById("editAllowanceSub").value);
+    state.items = state.items.map(i => i.id === editingId ? {
+      ...i,
+      type,
+      category,
+      subType,
+      period,
+      kind: document.getElementById("editKind").value,
+      name,
+      amount,
+      payMonth: (uiType === "expense" || uiType === "insurance") && period === "year"
+        ? Number(document.getElementById("editPayMonth").value) || null
+        : null,
+      savingMode: uiType === "saving" ? savingMode : "recurring",
+      taxType: uiType === "saving" ? document.getElementById("editTaxType").value : "normal",
+      startDate: (uiType === "saving" || uiType === "insurance" || uiType === "loan") ? startDate : "",
+      maturityDate: (uiType === "saving" || uiType === "insurance" || uiType === "loan") ? maturityDate : "",
+      rate: uiType === "loan"
+        ? Number(document.getElementById("editRate").value) || 0
+        : uiType === "saving"
+          ? Number(document.getElementById("editSavingRate").value) || 0
+          : 0,
+      loanMonths: uiType === "loan" ? loanMonths : 0,
+      graceMonths: uiType === "loan" ? Number(document.getElementById("editGraceMonths").value) || 0 : 0,
+      repayMethod: uiType === "loan" ? document.getElementById("editRepayMethod").value : null
+    } : i);
+    saveState(); closeEditModal(); render();
+  }
+
+  function setFilter(key) { filterKey = key; render(); }
+  function deleteItem(id) { state.items = state.items.filter(i => i.id !== id); saveState(); render(); }
+  function updateJob(v) { state.job = v; saveState(); refreshCharacterViews(); }
+  function resetBaseline() {
+    const di = state.items.filter(i => i.type === "income").reduce((s, i) => s + toDaily(i.amount, i.period), 0);
+    const deCore = state.items.filter(i => i.type === "expense").reduce((s, i) => s + toDaily(i.amount, i.period), 0);
+    const deAllow = state.items.filter(i => i.type === "allowance" && (i.subType || "budget") === "budget").reduce((s, i) => s + toDaily(i.amount, i.period), 0);
+    const deLoan = state.items.filter(i => i.type === "loan").reduce((s, i) => s + toDaily(calcLoanSchedule(i).total, "month"), 0);
+    const ds = state.items.filter(i => {
+      if (i.type !== "saving" || (i.savingMode || "recurring") !== "recurring") return false;
+      const info = getProgressInfo(i.startDate, i.maturityDate);
+      return info.dday === null || info.dday >= 0;
+    }).reduce((s, i) => s + toDaily(i.amount, i.period), 0);
+    state.baseline = { dailyIncome: di, dailyExpense: deCore + deAllow + deLoan, dailySaving: ds };
+    saveState(); render();
+  }
+  function exportJson() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "how-much-i-live-backup.json";
+    a.click();
+  }
+  function pokeCharacter() {
+    const svg = document.getElementById("charSvg");
+    const bubble = document.getElementById("moodBubble");
+    svg.classList.add("poked");
+    setTimeout(() => svg.classList.remove("poked"), 180);
+
+    const reactions = [
+      "오늘도 한 걸음씩!",
+      "불필요한 지출 체크 중",
+      currentMood.text
+    ];
+    bubble.textContent = reactions[Math.floor(Math.random() * reactions.length)];
+    clearTimeout(pokeTimer);
+    pokeTimer = setTimeout(() => {
+      bubble.textContent = currentMood.text;
+    }, 1500);
+  }
+  function switchTab(tab) {
+    filterKey = null;
+    document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+    document.getElementById("view-" + tab).classList.add("active");
+    render();
+  }
+  function openListTab(type) {
+    switchTab("items");
+    filterKey = type;
+    render();
+  }
+
+  render();
+  setInterval(applyTheme, 60000);
+</script>
+</body>
+</html>
